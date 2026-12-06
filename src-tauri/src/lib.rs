@@ -4,6 +4,7 @@ pub mod library;
 #[cfg(all(windows, feature = "taskbar"))]
 mod thumbbar;
 mod trim;
+mod words;
 
 use library::{Library, Song};
 use serde::Serialize;
@@ -158,6 +159,18 @@ async fn lyrics_for(app: AppHandle, artist: String, title: String, album: String
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Meaning, examples and translation of one lyric word (only when you tap a word).
+#[tauri::command]
+async fn word_lookup(word: String, lang: String) -> Result<words::WordInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || words::lookup(&word, &lang)).await.map_err(|e| e.to_string())
+}
+
+/// A lyric line, a meaning or an example in your language.
+#[tauri::command]
+async fn translate_text(text: String, lang: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || words::translate(&text, &lang)).await.map_err(|e| e.to_string())?
 }
 
 /// Tells the Windows taskbar buttons whether music is playing (so the middle one shows Pause or Play).
@@ -411,6 +424,8 @@ pub fn run() {
             classify_paths,
             artist_info,
             lyrics_for,
+            word_lookup,
+            translate_text,
             set_thumb_playing,
             set_close_to_tray,
             reset_app,
