@@ -167,6 +167,12 @@ async fn word_lookup(word: String, line: String) -> Result<words::WordInfo, Stri
     tauri::async_runtime::spawn_blocking(move || words::lookup(&word, &line)).await.map_err(|e| e.to_string())
 }
 
+/// The full AI answer for one word (needs the person's own free key).
+#[tauri::command]
+async fn word_ai(word: String, line: String, key: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || words::ai_answer(&word, &line, &key)).await.map_err(|e| e.to_string())?
+}
+
 /// Many short texts into the person's language at once (the meanings and examples on the word card).
 #[tauri::command]
 async fn translate_many(texts: Vec<String>, lang: String) -> Result<Vec<String>, String> {
@@ -437,6 +443,7 @@ pub fn run() {
             artist_info,
             lyrics_for,
             word_lookup,
+            word_ai,
             translate_text,
             translate_many,
             slang_lookup,
