@@ -778,6 +778,21 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
         .timeout(std::time::Duration::from_secs(75))
         .user_agent("Pulse/0.1 (personal music player)")
         .build();
+    let gemini = |model: &str| {
+        let body = serde_json::json!({
+            "systemInstruction": {"parts": [{"text": AI_SYSTEM}]},
+            "contents": [
+                {"role": "user", "parts": [{"text": "Word: paranoid"}]},
+                {"role": "model", "parts": [{"text": AI_SAMPLE}]},
+                {"role": "user", "parts": [{"text": ask.clone()}]}
+            ],
+            "generationConfig": {"temperature": 0.3}
+        });
+        a.post(&format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"))
+            .set("x-goog-api-key", key)
+            .set("content-type", "application/json")
+            .send_string(&body.to_string())
+    };
     let req = if claude {
         let body = serde_json::json!({
             "model": "claude-haiku-5-5",
@@ -795,19 +810,19 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
             .set("content-type", "application/json")
             .send_string(&body.to_string())
     } else {
-        let body = serde_json::json!({
-            "systemInstruction": {"parts": [{"text": AI_SYSTEM}]},
-            "contents": [
-                {"role": "user", "parts": [{"text": "Word: paranoid"}]},
-                {"role": "model", "parts": [{"text": AI_SAMPLE}]},
-                {"role": "user", "parts": [{"text": ask}]}
-            ],
-            "generationConfig": {"temperature": 0.3}
-        });
-        a.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent")
-            .set("x-goog-api-key", key)
-            .set("content-type", "application/json")
-            .send_string(&body.to_string())
+        // Google's free models are sometimes busy (503). Try the next model, then once more.
+        let models = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+        let mut last = gemini(models[0]);
+        for m in &models[1..] {
+            match &last {
+                Err(ureq::Error::Status(code, _)) if matches!(*code, 500 | 502 | 503 | 504 | 404) => {
+                    std::thread::sleep(std::time::Duration::from_millis(1200));
+                    last = gemini(m);
+                }
+                _ => break,
+            }
+        }
+        last
     };
     match req {
         Ok(resp) => {
