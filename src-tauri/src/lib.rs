@@ -163,8 +163,20 @@ async fn lyrics_for(app: AppHandle, artist: String, title: String, album: String
 
 /// Meaning, examples and translation of one lyric word (only when you tap a word).
 #[tauri::command]
-async fn word_lookup(word: String, lang: String) -> Result<words::WordInfo, String> {
-    tauri::async_runtime::spawn_blocking(move || words::lookup(&word, &lang)).await.map_err(|e| e.to_string())
+async fn word_lookup(word: String, line: String) -> Result<words::WordInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || words::lookup(&word, &line)).await.map_err(|e| e.to_string())
+}
+
+/// Many short texts into the person's language at once (the meanings and examples on the word card).
+#[tauri::command]
+async fn translate_many(texts: Vec<String>, lang: String) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || words::translate_many(&texts, &lang)).await.map_err(|e| e.to_string())
+}
+
+/// Slang meanings of a word.
+#[tauri::command]
+async fn slang_lookup(word: String) -> Result<Vec<words::Slang>, String> {
+    tauri::async_runtime::spawn_blocking(move || words::slang(&word)).await.map_err(|e| e.to_string())
 }
 
 /// A lyric line, a meaning or an example in your language.
@@ -426,6 +438,8 @@ pub fn run() {
             lyrics_for,
             word_lookup,
             translate_text,
+            translate_many,
+            slang_lookup,
             set_thumb_playing,
             set_close_to_tray,
             reset_app,

@@ -22,6 +22,19 @@ pub struct Meaning {
 }
 
 #[derive(Serialize, Default, Clone)]
+pub struct Phrase {
+    pub phrase: String,
+    pub def: String,
+}
+
+#[derive(Serialize, Default, Clone)]
+pub struct Slang {
+    pub def: String,
+    pub example: String,
+    pub up: i64,
+}
+
+#[derive(Serialize, Default, Clone)]
 pub struct WordInfo {
     /// The word as it was tapped, in lower case.
     pub word: String,
@@ -31,6 +44,8 @@ pub struct WordInfo {
     pub meanings: Vec<Meaning>,
     pub translation: String,
     pub alternatives: Vec<String>,
+    /// Sayings in the lyric line that the word is part of ("crocodile tears"), with what they mean.
+    pub phrases: Vec<Phrase>,
     /// True when the internet could not be reached.
     pub offline: bool,
 }
@@ -291,6 +306,12 @@ pub fn parse_wiktionary(v: &Value) -> Vec<Meaning> {
     out
 }
 
+/// Longer sentences with longer words read as harder, more grown-up English.
+pub fn hardness(e: &str) -> usize {
+    let words: Vec<&str> = e.split_whitespace().collect();
+    words.len() + 2 * words.iter().filter(|w| w.trim_matches(|c: char| !c.is_alphabetic()).chars().count() >= 8).count()
+}
+
 /// Gives each kind of word a few extra example sentences, and keeps the dictionary meanings as the main ones.
 pub fn add_examples(main: &mut Vec<Meaning>, wik: &[Meaning]) {
     if main.is_empty() {
@@ -307,14 +328,10 @@ pub fn add_examples(main: &mut Vec<Meaning>, wik: &[Meaning]) {
     for m in main.iter_mut() {
         let used: Vec<String> = m.defs.iter().map(|d| d.example.to_lowercase()).collect();
         if let Some(w) = wik.iter().find(|x| x.pos == m.pos) {
-            for e in &w.more {
-                if m.more.len() >= 3 {
-                    break;
-                }
-                if !used.contains(&e.to_lowercase()) && !m.more.contains(e) {
-                    m.more.push(e.clone());
-                }
-            }
+            let mut pool: Vec<String> = w.more.iter().filter(|e| !used.contains(&e.to_lowercase())).cloned().collect();
+            pool.sort_by_key(|e| std::cmp::Reverse(hardness(e)));
+            pool.dedup();
+            m.more = pool.into_iter().take(3).collect();
         }
     }
 }
@@ -329,7 +346,124 @@ fn translate_raw(a: &ureq::Agent, text: &str, lang: &str, input_for_case: &str) 
     Ok(r.map(|v| parse_translation(&v, input_for_case)).unwrap_or_default())
 }
 
-pub fn lookup(word: &str, lang: &str) -> WordInfo {
+/// Google's free web translator (no account). Returns "" when it can not answer.
+fn translate_google(a: &ureq::Agent, text: &str, lang: &str) -> Option<String> {
+    let v = get_json(a, "https://translate.googleapis.com/translate_a/single", &[("client", "gtx"), ("sl", "en"), ("tl", lang), ("dt", "t"), ("q", text)]).ok()??;
+    let segs = v.get(0)?.as_array()?;
+    let out: String = segs.iter().filter_map(|x| x.get(0).and_then(|t| t.as_str())).collect();
+    let out = out.trim().to_string();
+    if out.is_empty() { None } else { Some(out) }
+}
+
+fn translate_one(a: &ureq::Agent, text: &str, lang: &str) -> String {
+    let t: String = text.trim().chars().take(500).collect();
+    if t.is_empty() {
+        return String::new();
+    }
+    if let Some(x) = translate_google(a, &t, lang) {
+        return x;
+    }
+    translate_raw(a, &t, lang, "A").map(|(m, _)| m).unwrap_or_default()
+}
+
+/// Many texts at once, a few at a time, so a whole card is ready in a second or two.
+pub fn translate_many(texts: &[String], lang: &str) -> Vec<String> {
+    let mut out = vec![String::new(); texts.len()];
+    if !lang_ok(lang) || lang == "en" {
+        return out;
+    }
+    let a = agent();
+    for (ci, chunk) in texts.chunks(6).enumerate() {
+        let res: Vec<String> = std::thread::scope(|sc| {
+            let hs: Vec<_> = chunk.iter().map(|t| { let a = a.clone(); sc.spawn(move || translate_one(&a, t, lang)) }).collect();
+            hs.into_iter().map(|h| h.join().unwrap_or_default()).collect()
+        });
+        for (i, r) in res.into_iter().enumerate() {
+            out[ci * 6 + i] = r;
+        }
+    }
+    out
+}
+
+/// Slang and street meanings (Urban Dictionary, written by its users, so it can be rude).
+pub fn slang(word: &str) -> Vec<Slang> {
+    let w = clean(word);
+    if w.is_empty() {
+        return Vec::new();
+    }
+    let a = agent();
+    let Ok(Some(v)) = get_json(&a, "https://api.urbandictionary.com/v0/define", &[("term", w.as_str())]) else { return Vec::new() };
+    parse_slang(&v, &w)
+}
+
+pub fn parse_slang(v: &Value, word: &str) -> Vec<Slang> {
+    let tidy = |t: &str| -> String { t.replace(['[', ']'], "").replace("\r\n", " ").split_whitespace().collect::<Vec<_>>().join(" ") };
+    let mut out: Vec<Slang> = Vec::new();
+    if let Some(list) = v["list"].as_array() {
+        for e in list {
+            if s(&e["word"]).to_lowercase() != word.to_lowercase() {
+                continue;
+            }
+            let def = tidy(e["definition"].as_str().unwrap_or(""));
+            if def.is_empty() || def.chars().count() > 320 {
+                continue;
+            }
+            let ex = tidy(e["example"].as_str().unwrap_or(""));
+            let up = e["thumbs_up"].as_i64().unwrap_or(0) - e["thumbs_down"].as_i64().unwrap_or(0) / 2;
+            out.push(Slang { def, example: if ex.chars().count() > 260 { String::new() } else { ex }, up });
+        }
+    }
+    out.sort_by_key(|x| std::cmp::Reverse(x.up));
+    out.truncate(3);
+    out
+}
+
+const STOP: [&str; 24] = ["a", "an", "the", "of", "to", "in", "on", "at", "and", "or", "but", "is", "are", "was", "were", "i", "you", "it", "my", "me", "we", "be", "for", "with"];
+
+/// Sayings (idioms) in the lyric line that contain the tapped word, looked up one by one in Wiktionary.
+fn phrases_in(a: &ureq::Agent, word: &str, line: &str) -> Vec<Phrase> {
+    let toks: Vec<String> = line.split_whitespace().map(clean).filter(|t| !t.is_empty()).collect();
+    let Some(at) = toks.iter().position(|t| t == word) else { return Vec::new() };
+    let mut wins: Vec<String> = Vec::new();
+    for len in (2..=4usize).rev() {
+        for st in 0..toks.len() {
+            let en = st + len;
+            if en > toks.len() || at < st || at >= en {
+                continue;
+            }
+            let w = &toks[st..en];
+            if w.iter().all(|t| STOP.contains(&t.as_str())) || STOP.contains(&w[0].as_str()) && STOP.contains(&w[w.len() - 1].as_str()) {
+                continue;
+            }
+            wins.push(w.join(" "));
+        }
+    }
+    wins.truncate(10);
+    let found: Vec<Option<Phrase>> = std::thread::scope(|sc| {
+        let hs: Vec<_> = wins.iter().map(|p| { let a = a.clone(); sc.spawn(move || {
+            let url = format!("https://en.wiktionary.org/api/rest_v1/page/definition/{}", crate::artists::pct(&p.replace(' ', "_")));
+            let v = get_json(&a, &url, &[]).ok()??;
+            let m = parse_wiktionary(&v);
+            let d = m.iter().flat_map(|x| x.defs.iter()).next()?;
+            Some(Phrase { phrase: p.clone(), def: d.def.clone() })
+        }) }).collect();
+        hs.into_iter().map(|h| h.join().ok().flatten()).collect()
+    });
+    let mut out: Vec<Phrase> = Vec::new();
+    for p in found.into_iter().flatten() {
+        // "tears of the clown" already covers "tears of": keep the longest sayings only.
+        if !out.iter().any(|o| o.phrase.contains(&p.phrase)) {
+            out.push(p);
+        }
+        if out.len() >= 3 {
+            break;
+        }
+    }
+    out
+}
+
+pub fn lookup(word: &str, line: &str) -> WordInfo {
+    let lang = "en";
     let w = clean(word);
     let mut info = WordInfo { word: w.clone(), ..Default::default() };
     if w.is_empty() || w.chars().count() > 40 {
@@ -387,6 +521,16 @@ pub fn lookup(word: &str, lang: &str) -> WordInfo {
             Err(_) => info.offline = true,
         }
     }
+    if !info.offline && !line.trim().is_empty() {
+        info.phrases = phrases_in(&a, &w, line);
+    }
+    // Keep the card readable: at most 8 meanings.
+    let mut left = 8usize;
+    for m in info.meanings.iter_mut() {
+        m.defs.truncate(left);
+        left -= m.defs.len();
+    }
+    info.meanings.retain(|m| !m.defs.is_empty());
     info
 }
 
@@ -447,6 +591,16 @@ mod tests {
         let mut empty: Vec<Meaning> = vec![];
         add_examples(&mut empty, &w);
         assert_eq!(empty.len(), 1);
+    }
+
+    #[test]
+    fn reads_slang_and_hardness() {
+        let v = json!({"list":[{"word":"Fire","definition":"[Really] good.\r\nVery cool","example":"That song is [fire]","thumbs_up":50,"thumbs_down":4},{"word":"fire","definition":"Meh","example":"","thumbs_up":1,"thumbs_down":9},{"word":"other","definition":"no","example":"","thumbs_up":999,"thumbs_down":0}]});
+        let sl = parse_slang(&v, "fire");
+        assert_eq!(sl.len(), 2);
+        assert_eq!(sl[0].def, "Really good. Very cool");
+        assert_eq!(sl[0].example, "That song is fire");
+        assert!(hardness("The melancholy afternoon deepened considerably") > hardness("I like it"));
     }
 
     #[test]
