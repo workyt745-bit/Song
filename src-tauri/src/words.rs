@@ -764,6 +764,112 @@ fn ai_extract(claude: bool, v: &Value) -> Option<String> {
     if t.is_empty() { None } else { Some(t) }
 }
 
+static GEM_GOOD: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+static GEM_LIST: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+/// Asks Google which models this key can use right now, newest stable "flash" models first.
+/// Google retires models often, so a fixed name would break one day.
+fn gemini_models(a: &ureq::Agent, key: &str) -> Vec<String> {
+    if let Some(v) = GEM_LIST.get() {
+        return v.clone();
+    }
+    let mut c: Vec<(bool, f32, String)> = vec![];
+    let mut lite: Vec<String> = vec![];
+    if let Ok(r) = a.get("https://generativelanguage.googleapis.com/v1beta/models").query("pageSize", "200").set("x-goog-api-key", key).call() {
+        if let Some(v) = r.into_string().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+            for m in v["models"].as_array().cloned().unwrap_or_default() {
+                let name = m["name"].as_str().unwrap_or("").trim_start_matches("models/").to_string();
+                let can = m["supportedGenerationMethods"].as_array().map_or(false, |x| x.iter().any(|y| y == "generateContent"));
+                if !can || !name.starts_with("gemini-") || !name.contains("flash") {
+                    continue;
+                }
+                if ["image", "tts", "live", "audio", "thinking", "embedding", "8b", "robotics", "computer", "native"].iter().any(|b| name.contains(b)) {
+                    continue;
+                }
+                if name.contains("lite") {
+                    lite.push(name);
+                    continue;
+                }
+                let preview = name.contains("preview") || name.contains("exp");
+                let ver: f32 = name["gemini-".len()..].split('-').next().and_then(|x| x.parse().ok()).unwrap_or(0.0);
+                c.push((preview, ver, name));
+            }
+        }
+    }
+    c.sort_by(|x, y| x.0.cmp(&y.0).then(y.1.partial_cmp(&x.1).unwrap_or(std::cmp::Ordering::Equal)).then(x.2.len().cmp(&y.2.len())));
+    let mut out: Vec<String> = c.into_iter().map(|x| x.2).collect();
+    out.extend(lite);
+    if out.is_empty() {
+        out = vec!["gemini-2.5-flash".into(), "gemini-flash-latest".into(), "gemini-2.0-flash".into()];
+    }
+    let _ = GEM_LIST.set(out.clone());
+    out
+}
+
+fn gemini_one(a: &ureq::Agent, key: &str, model: &str, ask: &str, quick: bool) -> Result<ureq::Response, ureq::Error> {
+    let mut body = serde_json::json!({
+        "systemInstruction": {"parts": [{"text": AI_SYSTEM}]},
+        "contents": [
+            {"role": "user", "parts": [{"text": "Word: paranoid"}]},
+            {"role": "model", "parts": [{"text": AI_SAMPLE}]},
+            {"role": "user", "parts": [{"text": ask}]}
+        ],
+        "generationConfig": {"temperature": 0.3}
+    });
+    // Skipping the "thinking" step makes 2.5 models answer much faster.
+    if quick && model.contains("2.5-flash") && !model.contains("lite") {
+        body["generationConfig"]["thinkingConfig"] = serde_json::json!({"thinkingBudget": 0});
+    }
+    a.post(&format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"))
+        .set("x-goog-api-key", key)
+        .set("content-type", "application/json")
+        .send_string(&body.to_string())
+}
+
+fn gemini_try(a: &ureq::Agent, key: &str, ask: &str) -> Result<ureq::Response, ureq::Error> {
+    let mut order: Vec<String> = vec![];
+    if let Some(g) = GEM_GOOD.lock().ok().and_then(|g| g.clone()) {
+        order.push(g);
+    }
+    for m in gemini_models(a, key).into_iter().take(5) {
+        if !order.contains(&m) {
+            order.push(m);
+        }
+    }
+    let mut first: Option<ureq::Error> = None;
+    let mut last: Option<ureq::Error> = None;
+    for m in &order {
+        let mut r = gemini_one(a, key, m, ask, true);
+        if let Err(ureq::Error::Status(400, _)) = &r {
+            r = gemini_one(a, key, m, ask, false);
+        }
+        match r {
+            Ok(resp) => {
+                if let Ok(mut g) = GEM_GOOD.lock() {
+                    *g = Some(m.clone());
+                }
+                return Ok(resp);
+            }
+            Err(ureq::Error::Status(code, resp)) if matches!(code, 400 | 401 | 403) && m == &order[0] && first.is_none() && code != 400 => {
+                return Err(ureq::Error::Status(code, resp));
+            }
+            Err(e @ ureq::Error::Transport(_)) => return Err(e),
+            Err(ureq::Error::Status(code, resp)) => {
+                if code == 503 || code == 429 || code == 500 {
+                    std::thread::sleep(std::time::Duration::from_millis(1200));
+                }
+                let e = ureq::Error::Status(code, resp);
+                if code != 404 && first.is_none() {
+                    first = Some(e);
+                } else {
+                    last = Some(e);
+                }
+            }
+        }
+    }
+    Err(first.or(last).unwrap_or_else(|| ureq::Error::Status(503, ureq::Response::new(503, "Busy", "").unwrap())))
+}
+
 pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
     let key = key.trim();
     if key.len() < 20 {
@@ -775,24 +881,9 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
     let claude = key.starts_with("sk-ant");
     let a = ureq::AgentBuilder::new()
         .timeout_connect(std::time::Duration::from_secs(8))
-        .timeout(std::time::Duration::from_secs(75))
+        .timeout(std::time::Duration::from_secs(60))
         .user_agent("Pulse/0.1 (personal music player)")
         .build();
-    let gemini = |model: &str| {
-        let body = serde_json::json!({
-            "systemInstruction": {"parts": [{"text": AI_SYSTEM}]},
-            "contents": [
-                {"role": "user", "parts": [{"text": "Word: paranoid"}]},
-                {"role": "model", "parts": [{"text": AI_SAMPLE}]},
-                {"role": "user", "parts": [{"text": ask.clone()}]}
-            ],
-            "generationConfig": {"temperature": 0.3}
-        });
-        a.post(&format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"))
-            .set("x-goog-api-key", key)
-            .set("content-type", "application/json")
-            .send_string(&body.to_string())
-    };
     let req = if claude {
         let body = serde_json::json!({
             "model": "claude-haiku-5-5",
@@ -810,19 +901,7 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
             .set("content-type", "application/json")
             .send_string(&body.to_string())
     } else {
-        // Google's free models are sometimes busy (503). Try the next model, then once more.
-        let models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
-        let mut last = gemini(models[0]);
-        for m in &models[1..] {
-            match &last {
-                Err(ureq::Error::Status(code, _)) if matches!(*code, 500 | 502 | 503 | 504 | 404) => {
-                    std::thread::sleep(std::time::Duration::from_millis(2500));
-                    last = gemini(m);
-                }
-                _ => break,
-            }
-        }
-        last
+        gemini_try(&a, key, &ask)
     };
     match req {
         Ok(resp) => {
@@ -837,7 +916,7 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
                 _ => "The AI service had a problem. Try again in a moment.",
             };
             let short: String = detail.chars().take(160).collect();
-            Err(format!("{hint} ({code}) [v3, tried 7 times] {short}"))
+            Err(format!("{hint} ({code}) [v4] {short}"))
         }
         Err(ureq::Error::Transport(_)) => Err("Can't reach the internet right now.".into()),
     }
