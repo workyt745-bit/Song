@@ -167,10 +167,12 @@ async fn word_lookup(word: String, line: String) -> Result<words::WordInfo, Stri
     tauri::async_runtime::spawn_blocking(move || words::lookup(&word, &line)).await.map_err(|e| e.to_string())
 }
 
-/// The full AI answer for one word (needs the person's own free key).
+/// The AI answer for one word. The text arrives piece by piece through `on_chunk` while it is written.
 #[tauri::command]
-async fn word_ai(word: String, line: String, key: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || words::ai_answer(&word, &line, &key)).await.map_err(|e| e.to_string())?
+async fn word_ai(word: String, line: String, key: String, mode: String, on_chunk: tauri::ipc::Channel<String>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || words::ai_answer(&word, &line, &key, &mode, &|t: &str| { let _ = on_chunk.send(t.to_string()); }))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Many short texts into the person's language at once (the meanings and examples on the word card).

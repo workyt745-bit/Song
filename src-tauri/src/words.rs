@@ -615,44 +615,36 @@ mod tests {
 }
 
 
+
 // ---------------------------------------------------------------------------------------------
-// Full answer written by an AI (Gemini's free key, or a Claude key). Only runs when you tap a word
-// and only if you pasted a key. The answer follows the sample below exactly.
+// Answer written by an AI (Gemini's free key, or a Claude key). Only runs when you tap a word and
+// only if you pasted a key. The short answer is shown while it is being written; "more" adds the
+// full lesson when you ask for it.
 // ---------------------------------------------------------------------------------------------
 
-const AI_SAMPLE: &str = r####"Paranoid
+const SHORT_SAMPLE: &str = r####"Paranoid
+How to say it
+Paranoid → PAIR-uh-noyd
+Pronunciation: /ˈpærəˌnɔɪd/
 Meaning(s)
 1. Extremely suspicious of other people, often believing they might be watching you, lying to you, talking about you, or trying to harm you without having enough evidence.
 
 Amharic meaning: ከመጠን በላይ ተጠራጣሪ መሆን፤ ሌሎች ሰዎች ሊጎዱህ፣ ሊያታልሉህ ወይም ሊያሴሩብህ እንደሚችሉ ያለበቂ ማስረጃ መጠርጠር።
 
-This is the most common meaning. A paranoid person may constantly suspect that something bad is happening behind their back, even when there is little or no evidence.
-
 Example:
 He became so paranoid about being betrayed that he started questioning the motives of even his closest friends.
 
 Amharic: እንዳይከዳ ከመጠን በላይ መጠርጠር ስለጀመረ፣ በጣም የቀረቡት ጓደኞቹን እንኳን ዓላማ መጠራጠር ጀመረ።
-
-Example:
-She was paranoid that her coworkers were secretly discussing her whenever she left the room.
-
-Amharic: ከክፍሉ በወጣች ቁጥር የሥራ ባልደረቦቿ በድብቅ ስለ እሷ እየተወያዩ እንደሆነ ከመጠን በላይ ትጠራጠር ነበር።
 2. Extremely worried or anxious that something bad might happen, even when there isn't a strong reason to expect it.
 
 Amharic meaning: ያለ በቂ ምክንያት መጠን ያለፈ ጭንቀት መያዝ፤ አንድ መጥፎ ነገር ይፈጠራል ብሎ ከልክ በላይ መፍራት።
 
-In casual American English, people sometimes use paranoid to describe ordinary overthinking or excessive worry. It doesn't always mean a person has a mental health condition.
-
 Example:
 I get paranoid whenever I send an important email and don't receive a response for several hours.
 
-Amharic: አስፈላጊ ኢሜይል ከላክሁ በኋላ ለብዙ ሰዓታት ምላሽ ካላገኘሁ፣ ከልክ በላይ መጨነቅ እጀምራለሁ።
+Amharic: አስፈላጊ ኢሜይል ከላክሁ በኋላ ለብዙ ሰዓታት ምላሽ ካላገኘሁ፣ ከልክ በላይ መጨነቅ እጀምራለሁ።"####;
 
-Example:
-Don't get paranoid just because someone hasn't replied to your message yet; they might simply be busy.
-
-Amharic: አንድ ሰው እስካሁን ለመልዕክትህ ምላሽ ስላልሰጠ ብቻ ከልክ በላይ አትጨነቅ፤ በቃ ሥራ ላይ ሊሆን ይችላል።
-Word type
+const MORE_SAMPLE: &str = r####"Word type
 Adjective (ቅጽል) — describes a person who is excessively suspicious or fearful.
 
 Related forms:
@@ -663,12 +655,6 @@ Example:
 His constant suspicion was beginning to affect his relationships.
 
 Amharic: የማያቋርጥ ጥርጣሬው በግንኙነቶቹ ላይ ተጽዕኖ ማሳደር ጀምሮ ነበር።
-How to say it
-Paranoid → PAIR-uh-noyd
-
-Pronunciation: /ˈpærəˌnɔɪd/
-
-The stress is on PAIR.
 Similar/common alternatives
 Word | Amharic meaning | Difference
 Suspicious | ተጠራጣሪ | Thinking something may be wrong or dishonest
@@ -741,27 +727,36 @@ Paranoid = excessively suspicious or fearful, especially when you believe someth
 
 Amharic: ከመጠን በላይ ተጠራጣሪ መሆን፤ ሌሎች ሊጎዱህ ወይም ሊያታልሉህ እንደሚችሉ ያለ በቂ ማስረጃ መፍራትና መጠርጠር።"####;
 
-const AI_SYSTEM: &str = "You are the dictionary inside a music player. The reader's own language is Amharic and their English is limited. \
+const SHORT_SYSTEM: &str = "You are the dictionary inside a music player. The reader's own language is Amharic and their English is limited. \
 When you get an English word (and sometimes the song lyric line it appears in), answer in EXACTLY the same format, with the same section names, the same order and the same style as the sample answer you were shown. \
-Plain text only: no markdown symbols at all (no **, no #, no backticks, no tables with pipes except the one table of alternatives, whose rows use ' | ' between columns and start with a header row). \
-Every English meaning, example and note that the sample translates must be translated into Amharic the same way, with the same labels ('Amharic meaning:' and 'Amharic:'). Use natural Amharic. \
+Plain text only: no markdown symbols at all (no **, no #, no backticks). \
+Be quick and short: only the sections in the sample, one hard example for each meaning, and nothing else. \
+Every English meaning and example must be translated into Amharic the same way, with the same labels ('Amharic meaning:' and 'Amharic:'). Use natural Amharic. \
 Examples must be natural and fairly advanced (not children's sentences). \
 Give every real meaning of the word as its own numbered meaning; if the word also has a common slang meaning, add it as a numbered meaning and say it is slang. \
 If a lyric line is given, put the meaning used in that line first, and do not mention the line anywhere else. \
 The first line of the answer is the word itself. Do not add anything before or after the answer.";
 
+const MORE_SYSTEM: &str = "You are the dictionary inside a music player. The reader's own language is Amharic and their English is limited. \
+You get an English word. The reader already has its meanings and examples. Write ONLY the extra lessons, in EXACTLY the same format, section names, order and style as the sample answer you were shown: Word type, Similar/common alternatives (table), the comparison section, Common mistake, Real usage note, How can I use it?, Where do I use it?, When do most people use this word?, Easy way to remember. \
+Plain text only: no markdown symbols at all (no **, no #, no backticks, and no tables except the one table of alternatives, whose rows use ' | ' between columns and start with a header row). \
+Translate into Amharic everything the sample translates, with the same labels. Use natural Amharic. Examples must be natural and fairly advanced. \
+Do not repeat the meanings. Do not add anything before or after the answer.";
+
 fn ai_clean(s: &str, max: usize) -> String {
     s.chars().filter(|c| !c.is_control() || *c == ' ').take(max).collect::<String>().trim().to_string()
 }
 
-fn ai_extract(claude: bool, v: &Value) -> Option<String> {
-    let t = if claude {
-        v["content"].as_array()?.iter().filter_map(|p| p["text"].as_str()).collect::<Vec<_>>().join("")
+/// The text inside one streamed (or whole) answer, exactly as sent (no trimming).
+fn ai_chunk(claude: bool, v: &Value) -> String {
+    if claude {
+        if v["type"] == "content_block_delta" {
+            return v["delta"]["text"].as_str().unwrap_or("").to_string();
+        }
+        v["content"].as_array().map(|a| a.iter().filter_map(|p| p["text"].as_str()).collect::<Vec<_>>().join("")).unwrap_or_default()
     } else {
-        v["candidates"][0]["content"]["parts"].as_array()?.iter().filter_map(|p| p["text"].as_str()).collect::<Vec<_>>().join("")
-    };
-    let t = t.trim().to_string();
-    if t.is_empty() { None } else { Some(t) }
+        v["candidates"][0]["content"]["parts"].as_array().map(|a| a.iter().filter_map(|p| p["text"].as_str()).collect::<Vec<_>>().join("")).unwrap_or_default()
+    }
 }
 
 static GEM_GOOD: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
@@ -806,12 +801,13 @@ fn gemini_models(a: &ureq::Agent, key: &str) -> Vec<String> {
     out
 }
 
-fn gemini_one(a: &ureq::Agent, key: &str, model: &str, ask: &str, quick: bool) -> Result<ureq::Response, ureq::Error> {
+
+fn gemini_one(a: &ureq::Agent, key: &str, model: &str, sys: &str, sample: &str, ask: &str, quick: bool) -> Result<ureq::Response, ureq::Error> {
     let mut body = serde_json::json!({
-        "systemInstruction": {"parts": [{"text": AI_SYSTEM}]},
+        "systemInstruction": {"parts": [{"text": sys}]},
         "contents": [
             {"role": "user", "parts": [{"text": "Word: paranoid"}]},
-            {"role": "model", "parts": [{"text": AI_SAMPLE}]},
+            {"role": "model", "parts": [{"text": sample}]},
             {"role": "user", "parts": [{"text": ask}]}
         ],
         "generationConfig": {"temperature": 0.3}
@@ -820,13 +816,13 @@ fn gemini_one(a: &ureq::Agent, key: &str, model: &str, ask: &str, quick: bool) -
     if quick && model.contains("2.5-flash") && !model.contains("lite") {
         body["generationConfig"]["thinkingConfig"] = serde_json::json!({"thinkingBudget": 0});
     }
-    a.post(&format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"))
+    a.post(&format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse"))
         .set("x-goog-api-key", key)
         .set("content-type", "application/json")
         .send_string(&body.to_string())
 }
 
-fn gemini_try(a: &ureq::Agent, key: &str, ask: &str) -> Result<ureq::Response, ureq::Error> {
+fn gemini_try(a: &ureq::Agent, key: &str, sys: &str, sample: &str, ask: &str) -> Result<ureq::Response, ureq::Error> {
     let mut order: Vec<String> = vec![];
     if let Some(g) = GEM_GOOD.lock().ok().and_then(|g| g.clone()) {
         order.push(g);
@@ -839,9 +835,9 @@ fn gemini_try(a: &ureq::Agent, key: &str, ask: &str) -> Result<ureq::Response, u
     let mut first: Option<ureq::Error> = None;
     let mut last: Option<ureq::Error> = None;
     for m in &order {
-        let mut r = gemini_one(a, key, m, ask, true);
+        let mut r = gemini_one(a, key, m, sys, sample, ask, true);
         if let Err(ureq::Error::Status(400, _)) = &r {
-            r = gemini_one(a, key, m, ask, false);
+            r = gemini_one(a, key, m, sys, sample, ask, false);
         }
         match r {
             Ok(resp) => {
@@ -850,7 +846,7 @@ fn gemini_try(a: &ureq::Agent, key: &str, ask: &str) -> Result<ureq::Response, u
                 }
                 return Ok(resp);
             }
-            Err(ureq::Error::Status(code, resp)) if matches!(code, 400 | 401 | 403) && m == &order[0] && first.is_none() && code != 400 => {
+            Err(ureq::Error::Status(code, resp)) if matches!(code, 401 | 403) => {
                 return Err(ureq::Error::Status(code, resp));
             }
             Err(e @ ureq::Error::Transport(_)) => return Err(e),
@@ -870,14 +866,17 @@ fn gemini_try(a: &ureq::Agent, key: &str, ask: &str) -> Result<ureq::Response, u
     Err(first.or(last).unwrap_or_else(|| ureq::Error::Status(503, ureq::Response::new(503, "Busy", "").unwrap())))
 }
 
-pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
+/// mode "short" = the quick answer, mode "more" = the extra lessons. `on` gets every new piece of text as it arrives.
+pub fn ai_answer(word: &str, line: &str, key: &str, mode: &str, on: &dyn Fn(&str)) -> Result<String, String> {
     let key = key.trim();
     if key.len() < 20 {
         return Err("The key looks too short. Copy the whole key.".into());
     }
     let word = ai_clean(word, 40);
     let line = ai_clean(line, 300);
-    let ask = if line.is_empty() { format!("Word: {word}") } else { format!("Word: {word}\nLyric line: {line}") };
+    let more = mode == "more";
+    let (sys, sample) = if more { (MORE_SYSTEM, MORE_SAMPLE) } else { (SHORT_SYSTEM, SHORT_SAMPLE) };
+    let ask = if line.is_empty() || more { format!("Word: {word}") } else { format!("Word: {word}\nLyric line: {line}") };
     let claude = key.starts_with("sk-ant");
     let a = ureq::AgentBuilder::new()
         .timeout_connect(std::time::Duration::from_secs(8))
@@ -888,10 +887,11 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
         let body = serde_json::json!({
             "model": "claude-haiku-5-5",
             "max_tokens": 3500,
-            "system": AI_SYSTEM,
+            "stream": true,
+            "system": sys,
             "messages": [
                 {"role": "user", "content": "Word: paranoid"},
-                {"role": "assistant", "content": AI_SAMPLE},
+                {"role": "assistant", "content": sample},
                 {"role": "user", "content": ask}
             ]
         });
@@ -901,12 +901,24 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
             .set("content-type", "application/json")
             .send_string(&body.to_string())
     } else {
-        gemini_try(&a, key, &ask)
+        gemini_try(&a, key, sys, sample, &ask)
     };
     match req {
         Ok(resp) => {
-            let v: Value = serde_json::from_str(&resp.into_string().map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-            ai_extract(claude, &v).ok_or_else(|| "The AI sent an empty answer. Try again.".to_string())
+            use std::io::BufRead;
+            let mut all = String::new();
+            for l in std::io::BufReader::new(resp.into_reader()).lines() {
+                let Ok(l) = l else { break };
+                let Some(d) = l.strip_prefix("data:") else { continue };
+                let Ok(v) = serde_json::from_str::<Value>(d.trim()) else { continue };
+                let t = ai_chunk(claude, &v);
+                if !t.is_empty() {
+                    all.push_str(&t);
+                    on(&t);
+                }
+            }
+            let all = all.trim().to_string();
+            if all.is_empty() { Err("The AI sent an empty answer. Try again.".to_string()) } else { Ok(all) }
         }
         Err(ureq::Error::Status(code, resp)) => {
             let detail = resp.into_string().unwrap_or_default();
@@ -916,7 +928,7 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
                 _ => "The AI service had a problem. Try again in a moment.",
             };
             let short: String = detail.chars().take(160).collect();
-            Err(format!("{hint} ({code}) [v4] {short}"))
+            Err(format!("{hint} ({code}) [v5] {short}"))
         }
         Err(ureq::Error::Transport(_)) => Err("Can't reach the internet right now.".into()),
     }
@@ -926,15 +938,20 @@ pub fn ai_answer(word: &str, line: &str, key: &str) -> Result<String, String> {
 mod ai_tests {
     use super::*;
     #[test]
-    fn extracts_both_shapes() {
-        let c: Value = serde_json::json!({"content":[{"type":"text","text":" hi "}]});
-        assert_eq!(ai_extract(true, &c).as_deref(), Some("hi"));
+    fn chunks_both_shapes() {
+        let c: Value = serde_json::json!({"type":"content_block_delta","delta":{"type":"text_delta","text":" hi "}});
+        assert_eq!(ai_chunk(true, &c), " hi ");
         let g: Value = serde_json::json!({"candidates":[{"content":{"parts":[{"text":"a"},{"text":"b"}]}}]});
-        assert_eq!(ai_extract(false, &g).as_deref(), Some("ab"));
-        assert!(ai_extract(false, &serde_json::json!({})).is_none());
+        assert_eq!(ai_chunk(false, &g), "ab");
+        assert_eq!(ai_chunk(false, &serde_json::json!({})), "");
     }
     #[test]
     fn cleans_input() {
         assert_eq!(ai_clean("  te\nase ", 40), "tease");
+    }
+    #[test]
+    fn samples_have_the_right_parts() {
+        assert!(SHORT_SAMPLE.contains("Meaning(s)") && SHORT_SAMPLE.contains("How to say it") && !SHORT_SAMPLE.contains("Word type"));
+        assert!(MORE_SAMPLE.starts_with("Word type") && MORE_SAMPLE.contains("Easy way to remember") && !MORE_SAMPLE.contains("Meaning(s)"));
     }
 }
