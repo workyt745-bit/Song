@@ -622,126 +622,20 @@ mod tests {
 // full lesson when you ask for it.
 // ---------------------------------------------------------------------------------------------
 
-const SHORT_SAMPLE: &str = r####"Paranoid
-How to say it
-Paranoid → PAIR-uh-noyd
-Pronunciation: /ˈpærəˌnɔɪd/
-Meaning(s)
-1. Extremely suspicious of other people, often believing they might be watching you, lying to you, talking about you, or trying to harm you without having enough evidence.
+const SHORT_SAMPLE: &str = r####"paranoid
+/ˈpærəˌnɔɪd/ · adjective
+1. Feeling that other people are watching you, lying to you or trying to hurt you, even when you have no proof.
+Example: He got so paranoid that he started to doubt even his closest friends.
+2. Very worried that something bad will happen, even when it probably won't.
+Example: I get paranoid when I send a message and nobody answers for hours."####;
 
-Amharic meaning: ከመጠን በላይ ተጠራጣሪ መሆን፤ ሌሎች ሰዎች ሊጎዱህ፣ ሊያታልሉህ ወይም ሊያሴሩብህ እንደሚችሉ ያለበቂ ማስረጃ መጠርጠር።
-
-Example:
-He became so paranoid about being betrayed that he started questioning the motives of even his closest friends.
-
-Amharic: እንዳይከዳ ከመጠን በላይ መጠርጠር ስለጀመረ፣ በጣም የቀረቡት ጓደኞቹን እንኳን ዓላማ መጠራጠር ጀመረ።
-2. Extremely worried or anxious that something bad might happen, even when there isn't a strong reason to expect it.
-
-Amharic meaning: ያለ በቂ ምክንያት መጠን ያለፈ ጭንቀት መያዝ፤ አንድ መጥፎ ነገር ይፈጠራል ብሎ ከልክ በላይ መፍራት።
-
-Example:
-I get paranoid whenever I send an important email and don't receive a response for several hours.
-
-Amharic: አስፈላጊ ኢሜይል ከላክሁ በኋላ ለብዙ ሰዓታት ምላሽ ካላገኘሁ፣ ከልክ በላይ መጨነቅ እጀምራለሁ።"####;
-
-const MORE_SAMPLE: &str = r####"Word type
-Adjective (ቅጽል) — describes a person who is excessively suspicious or fearful.
-
-Related forms:
-- Paranoia — noun: ከመጠን በላይ ጥርጣሬ / ያልተመጣጠነ የጥቃት ፍርሃት።
-- Paranoid — adjective: ከመጠን በላይ ተጠራጣሪ።
-- Paranoiac — noun: በፓራኖያ የሚሠቃይ ሰው (less common and potentially insensitive).
-Example:
-His constant suspicion was beginning to affect his relationships.
-
-Amharic: የማያቋርጥ ጥርጣሬው በግንኙነቶቹ ላይ ተጽዕኖ ማሳደር ጀምሮ ነበር።
-Similar/common alternatives
-Word | Amharic meaning | Difference
-Suspicious | ተጠራጣሪ | Thinking something may be wrong or dishonest
-Distrustful | የማይታመን / ሌሎችን የማያምን | Having difficulty trusting people
-Mistrustful | እምነት የሌለው | Not trusting someone or something
-Overly cautious | ከመጠን በላይ ጥንቃቄ የሚያደርግ | More careful than necessary
-Anxious | የተጨነቀ | Worried or nervous
-Fearful | ፈሪ / የሚፈራ | Experiencing fear
-Paranoid vs. suspicious vs. anxious
-These words are related, but they have different meanings.
-
-Paranoid: You strongly suspect that someone is watching, deceiving, or plotting against you, often without sufficient evidence.
-
-Suspicious: You think something may be wrong, but your suspicion might have a reasonable basis.
-
-Anxious: You feel worried or nervous about something that might happen.
-
-Examples:
-I'm suspicious of his explanation because the details keep changing.
-
-Amharic: ዝርዝሮቹ ደጋግመው ስለሚቀያየሩ ስለ ማብራሪያው ጥርጣሬ አለኝ።
-I'm anxious about whether I'll be able to meet the deadline.
-
-Amharic: የመጨረሻውን የሥራ ማስረከቢያ ጊዜ ማሟላት እችል እንደሆነ እጨነቃለሁ።
-He's paranoid that everyone is secretly working against him.
-
-Amharic: ሁሉም ሰው በድብቅ እሱን ለመጉዳት እየተባበረ እንደሆነ ከልክ በላይ ይጠረጥራል።
-Common mistake
-Don't assume paranoid simply means careful.
-
-Being careful means taking reasonable steps to avoid danger.
-
-Being paranoid means having excessive suspicion or fear that may not be supported by evidence.
-
-Also, remember this distinction:
-- Paranoid about someone = suspicious or excessively worried about that person.
-- Paranoid that something will happen = excessively worried that something will happen.
-- Paranoid about something = excessively worried or suspicious about that particular issue.
-Real usage note
-Common in American English
-Paranoid is frequently used in everyday conversations, movies, TV shows, and discussions about trust and relationships.
-
-In casual conversation, it is often an exaggeration:
-Maybe I'm being paranoid, but I think someone moved my things.
-
-Amharic: ምናልባት ከልክ በላይ እየተጠራጠርኩ ሊሆን ይችላል፣ ግን አንድ ሰው እቃዎቼን እንዳንቀሳቀሰ ይመስለኛል።
-
-Note: In psychology and medicine, paranoia can refer to much more serious experiences than ordinary worry. The casual use of the word is not itself a diagnosis.
-How can I use it?
-1. Be paranoid about + noun
-He's becoming increasingly paranoid about his privacy after discovering that someone accessed his personal accounts.
-
-Amharic: አንድ ሰው የግል መለያዎቹን እንደገባ ካወቀ በኋላ፣ ስለ ግላዊነቱ እየጨመረ ባለ ጥርጣሬ ውስጥ ገባ።
-
-2. Get paranoid
-Don't get paranoid when people have private conversations; not everything is about you.
-
-Amharic: ሰዎች የግል ውይይት ሲያደርጉ ከልክ በላይ አትጠራጠር፤ ሁሉም ነገር ስለ አንተ አይደለም።
-
-3. Make someone paranoid
-Constantly changing the story made everyone paranoid about what was actually happening.
-
-Amharic: ታሪኩን ደጋግሞ መቀየሩ ሁሉም ሰው በእውነቱ ምን እየተፈጠረ እንደሆነ እንዲጠራጠር አደረገ።
-Where do I use it?
-Use paranoid when describing excessive suspicion, distrust, or fear that someone may be watching, deceiving, judging, or plotting against you.
-When do most people use this word?
-People often use it casually when talking about overthinking, privacy, relationships, trust, and situations where they feel someone might be hiding something.
-Easy way to remember
-Paranoid = excessively suspicious or fearful, especially when you believe something bad is happening without enough evidence.
-
-Amharic: ከመጠን በላይ ተጠራጣሪ መሆን፤ ሌሎች ሊጎዱህ ወይም ሊያታልሉህ እንደሚችሉ ያለ በቂ ማስረጃ መፍራትና መጠርጠር።"####;
-
-const SHORT_SYSTEM: &str = "You are the dictionary inside a music player. The reader's own language is Amharic and their English is limited. \
-When you get an English word (and sometimes the song lyric line it appears in), answer in EXACTLY the same format, with the same section names, the same order and the same style as the sample answer you were shown. \
-Plain text only: no markdown symbols at all (no **, no #, no backticks). \
-Be quick and short: only the sections in the sample, one hard example for each meaning, and nothing else. \
-Every English meaning and example must be translated into Amharic the same way, with the same labels ('Amharic meaning:' and 'Amharic:'). Use natural Amharic. \
-Examples must be natural and fairly advanced (not children's sentences). \
-Give every real meaning of the word as its own numbered meaning; if the word also has a common slang meaning, add it as a numbered meaning and say it is slang. \
-If a lyric line is given, put the meaning used in that line first, and do not mention the line anywhere else. \
-The first line of the answer is the word itself. Do not add anything before or after the answer.";
-
-const MORE_SYSTEM: &str = "You are the dictionary inside a music player. The reader's own language is Amharic and their English is limited. \
-You get an English word. The reader already has its meanings and examples. Write ONLY the extra lessons, in EXACTLY the same format, section names, order and style as the sample answer you were shown: Word type, Similar/common alternatives (table), the comparison section, Common mistake, Real usage note, How can I use it?, Where do I use it?, When do most people use this word?, Easy way to remember. \
-Plain text only: no markdown symbols at all (no **, no #, no backticks, and no tables except the one table of alternatives, whose rows use ' | ' between columns and start with a header row). \
-Translate into Amharic everything the sample translates, with the same labels. Use natural Amharic. Examples must be natural and fairly advanced. \
-Do not repeat the meanings. Do not add anything before or after the answer.";
+const SHORT_SYSTEM: &str = "You are the dictionary inside a music player. The reader is learning English and needs very simple words. \
+When you get an English word (and sometimes the song lyric line it appears in), answer in EXACTLY the same format as the sample answer: the word on the first line, then the pronunciation and word type, then the numbered meanings. \
+Explain each meaning in short, simple, everyday English that a beginner can understand, without using hard words. \
+After each meaning write one line that starts with 'Example:' with one clear, easy example sentence. \
+Give every common meaning of the word (at most 5), the most common first. If the word has a common slang meaning, add it as a numbered meaning that starts with '(slang)'. \
+If a lyric line is given, put the meaning used in that line first. \
+Plain text only: no markdown symbols (no **, no #). No translations, no other sections, nothing before or after the answer.";
 
 fn ai_clean(s: &str, max: usize) -> String {
     s.chars().filter(|c| !c.is_control() || *c == ' ').take(max).collect::<String>().trim().to_string()
@@ -827,7 +721,7 @@ fn gemini_try(a: &ureq::Agent, key: &str, sys: &str, sample: &str, ask: &str) ->
     if let Some(g) = GEM_GOOD.lock().ok().and_then(|g| g.clone()) {
         order.push(g);
     }
-    for m in gemini_models(a, key).into_iter().take(5) {
+    for m in gemini_models(a, key).into_iter().take(3) {
         if !order.contains(&m) {
             order.push(m);
         }
@@ -852,7 +746,7 @@ fn gemini_try(a: &ureq::Agent, key: &str, sys: &str, sample: &str, ask: &str) ->
             Err(e @ ureq::Error::Transport(_)) => return Err(e),
             Err(ureq::Error::Status(code, resp)) => {
                 if code == 503 || code == 429 || code == 500 {
-                    std::thread::sleep(std::time::Duration::from_millis(1200));
+                    std::thread::sleep(std::time::Duration::from_millis(300));
                 }
                 let e = ureq::Error::Status(code, resp);
                 if code != 404 && first.is_none() {
@@ -874,19 +768,25 @@ pub fn ai_answer(word: &str, line: &str, key: &str, mode: &str, on: &dyn Fn(&str
     }
     let word = ai_clean(word, 40);
     let line = ai_clean(line, 300);
-    let more = mode == "more";
-    let (sys, sample) = if more { (MORE_SYSTEM, MORE_SAMPLE) } else { (SHORT_SYSTEM, SHORT_SAMPLE) };
-    let ask = if line.is_empty() || more { format!("Word: {word}") } else { format!("Word: {word}\nLyric line: {line}") };
+    let _ = mode;
+    let (sys, sample) = (SHORT_SYSTEM, SHORT_SAMPLE);
+    let ask = if line.is_empty() { format!("Word: {word}") } else { format!("Word: {word}\nLyric line: {line}") };
     let claude = key.starts_with("sk-ant");
-    let a = ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_secs(8))
-        .timeout(std::time::Duration::from_secs(60))
-        .user_agent("Pulse/0.1 (personal music player)")
-        .build();
+    // One shared agent keeps the connection open, so the next word starts without a new handshake.
+    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
+    let a = AGENT
+        .get_or_init(|| {
+            ureq::AgentBuilder::new()
+                .timeout_connect(std::time::Duration::from_secs(6))
+                .timeout(std::time::Duration::from_secs(30))
+                .user_agent("Pulse/0.1 (personal music player)")
+                .build()
+        })
+        .clone();
     let req = if claude {
         let body = serde_json::json!({
             "model": "claude-haiku-5-5",
-            "max_tokens": 3500,
+            "max_tokens": 700,
             "stream": true,
             "system": sys,
             "messages": [
@@ -928,7 +828,7 @@ pub fn ai_answer(word: &str, line: &str, key: &str, mode: &str, on: &dyn Fn(&str
                 _ => "The AI service had a problem. Try again in a moment.",
             };
             let short: String = detail.chars().take(160).collect();
-            Err(format!("{hint} ({code}) [v5] {short}"))
+            Err(format!("{hint} ({code}) [v6] {short}"))
         }
         Err(ureq::Error::Transport(_)) => Err("Can't reach the internet right now.".into()),
     }
@@ -950,8 +850,8 @@ mod ai_tests {
         assert_eq!(ai_clean("  te\nase ", 40), "tease");
     }
     #[test]
-    fn samples_have_the_right_parts() {
-        assert!(SHORT_SAMPLE.contains("Meaning(s)") && SHORT_SAMPLE.contains("How to say it") && !SHORT_SAMPLE.contains("Word type"));
-        assert!(MORE_SAMPLE.starts_with("Word type") && MORE_SAMPLE.contains("Easy way to remember") && !MORE_SAMPLE.contains("Meaning(s)"));
+    fn sample_has_the_right_shape() {
+        assert!(SHORT_SAMPLE.starts_with("paranoid") && SHORT_SAMPLE.contains("\n1. ") && SHORT_SAMPLE.contains("Example: "));
+        assert!(!SHORT_SAMPLE.chars().any(|c| ('\u{1200}'..='\u{139F}').contains(&c)));
     }
 }

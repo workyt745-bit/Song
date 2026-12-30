@@ -79,18 +79,22 @@ struct Progress {
 struct Sorted {
     folders: Vec<String>,
     files: Vec<String>,
+    /// Dropped files Pulse can't use (not a song type, or can't be read), so the person is told instead of losing them silently.
+    skipped: Vec<String>,
 }
 
 /// Splits dropped or picked paths into folders and playable song files.
 #[tauri::command]
 fn classify_paths(paths: Vec<String>) -> Sorted {
-    let mut out = Sorted { folders: vec![], files: vec![] };
+    let mut out = Sorted { folders: vec![], files: vec![], skipped: vec![] };
     for p in paths {
         let path = std::path::Path::new(&p);
         if path.is_dir() {
             out.folders.push(p);
         } else if path.is_file() && library::is_audio(path) {
             out.files.push(p);
+        } else {
+            out.skipped.push(p);
         }
     }
     out
